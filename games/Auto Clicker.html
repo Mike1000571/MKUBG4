@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MK's Auto Clicker</title>
+<style>
+  :root { --s: 1; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 12px "Microsoft Sans Serif", Tahoma, Arial, sans-serif;
+    color: #000;
+  }
+  .fit { position: relative; width: calc(360px * var(--s)); height: calc(190px * var(--s)); }
+  .win {
+    position: absolute; left: 0; top: 0;
+    width: 360px; height: 190px;
+    background: #f0f0f0;
+    box-shadow: 0 0 0 1px #9a9a9a;
+    transform: scale(var(--s));
+    transform-origin: 0 0;
+    overflow: hidden;
+    user-select: none;
+  }
+  .a { position: absolute; white-space: nowrap; line-height: 14px; }
+
+  .title { position: absolute; left: 0; top: 0; right: 0; height: 22px; background: #fff; }
+  .title svg { position: absolute; left: 7px; top: 3px; }
+  .title span { position: absolute; left: 28px; top: 3px; font: 12px "Segoe UI", Tahoma, Arial, sans-serif; line-height: 16px; }
+
+  .gb { position: absolute; border: 1px solid #dcdcdc; border-radius: 2px; }
+  .lg { position: absolute; background: #f0f0f0; padding: 0 2px; white-space: nowrap; line-height: 14px; }
+
+  button {
+    font: 13px "Microsoft Sans Serif", Tahoma, Arial, sans-serif;
+    color: #000; background: #e1e1e1; border: 1px solid #adadad;
+    padding: 0; cursor: default;
+  }
+  button:hover:not(:disabled) { background: #e5f1fb; border-color: #0078d7; }
+  button:active:not(:disabled) { background: #cce4f7; border-color: #005499; }
+  button:disabled { background: #cccccc; border-color: #bfbfbf; color: #838383; }
+
+  input[type="text"] {
+    font: 13px "Microsoft Sans Serif", Tahoma, Arial, sans-serif;
+    background: #fff; color: #000;
+    border: 1px solid #7a7a7a; padding: 0 3px; margin: 0;
+  }
+  input[type="text"]:hover { border-color: #171717; }
+  input[type="text"]:focus { outline: none; border-color: #0078d7; }
+  button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+
+  .hint { left: 0; right: 0; text-align: center; color: #333; }
+</style>
+</head>
+<body>
+
+<div class="fit">
+<div class="win" id="win">
+
+  <div class="title">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v11l3-2.6 2 4.4 2-.9-2-4.3h4z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg>
+    <span>MK's Auto Clicker</span>
+  </div>
+
+  <div class="gb" style="left:20px;top:49px;width:100px;height:58px"></div>
+  <span class="lg" style="left:28px;top:42px">Minutes</span>
+  <input class="a" id="min" type="text" inputmode="numeric" value="0" style="left:34px;top:66px;width:72px;height:23px" aria-label="Minutes">
+
+  <div class="gb" style="left:130px;top:49px;width:100px;height:58px"></div>
+  <span class="lg" style="left:138px;top:42px">Seconds</span>
+  <input class="a" id="sec" type="text" inputmode="numeric" value="0" style="left:144px;top:66px;width:72px;height:23px" aria-label="Seconds">
+
+  <div class="gb" style="left:240px;top:49px;width:100px;height:58px"></div>
+  <span class="lg" style="left:248px;top:42px">Milli Seconds</span>
+  <input class="a" id="ms" type="text" inputmode="numeric" value="10" style="left:254px;top:66px;width:72px;height:23px" aria-label="Milliseconds">
+
+  <button class="a" id="start" style="left:20px;top:122px;width:150px;height:38px" type="button">Start Clicking</button>
+  <button class="a" id="stop" style="left:190px;top:122px;width:150px;height:38px" type="button" disabled>Stop Clicking</button>
+
+  <span class="a hint" style="top:168px">Shortcut key: M to start / stop</span>
+</div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var win = $('win');
+
+  function fitScale() {
+    document.documentElement.style.setProperty('--s', Math.min(1, (window.innerWidth - 24) / 360));
+  }
+  fitScale();
+  window.addEventListener('resize', fitScale);
+
+  ['min', 'sec', 'ms'].forEach(function (id) {
+    $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+  });
+  function num(id) { return Math.max(0, parseInt($(id).value, 10) || 0); }
+  function delay() { return Math.max(1, num('min') * 60000 + num('sec') * 1000 + num('ms')); }
+
+  var mouse = { x: 0, y: 0, known: false };
+  ['mousemove', 'mousedown', 'pointermove'].forEach(function (name) {
+    document.addEventListener(name, function (e) {
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.known = true;
+    }, true);
+  });
+
+  function clickOnce() {
+    if (!mouse.known) return;
+    var el = document.elementFromPoint(mouse.x, mouse.y);
+    if (!el || win.contains(el)) return;
+    var o = { bubbles: true, cancelable: true, view: window, clientX: mouse.x, clientY: mouse.y, button: 0 };
+    el.dispatchEvent(new MouseEvent('mousedown', o));
+    el.dispatchEvent(new MouseEvent('mouseup', o));
+    el.dispatchEvent(new MouseEvent('click', o));
+  }
+
+  var running = false, timer = null;
+  function tick() {
+    if (!running) return;
+    clickOnce();
+    timer = setTimeout(tick, delay());
+  }
+  function start() {
+    if (running) return;
+    running = true;
+    $('start').disabled = true;
+    $('stop').disabled = false;
+    document.body.style.cursor = 'crosshair';
+    tick();
+  }
+  function stop() {
+    running = false;
+    clearTimeout(timer);
+    $('start').disabled = false;
+    $('stop').disabled = true;
+    document.body.style.cursor = '';
+  }
+
+  $('start').addEventListener('click', start);
+  $('stop').addEventListener('click', stop);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    running ? stop() : start();
+  });
+})();
+</script>
+</body>
+</html>
